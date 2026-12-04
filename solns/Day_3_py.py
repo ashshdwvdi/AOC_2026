@@ -26,44 +26,47 @@ def find_squares(board: list[str]) -> int:
     return squares
 
 def possible_squares(source, board: list[str]) -> int:
-    x = source[0]
-    y = source[1]
+    x, y = source
     rows = len(board)
     cols = len(board[0])
-    squares = 0
-    row = x
-    
-    def can_form_square(source, next) -> bool:
-        from_x = source[0]
-        from_y = source[1]
-        to_x = next[0]
-        to_y = next[1]
+    squares = set()
 
-        diff = to_y - from_y
-
-        # straight squares
-        down = (to_x + diff, to_y)
-        down_left = (from_x + diff, from_y)
-
-
-        if from_x < 0 or from_x >= rows or from_y < 0 or from_y >= cols or to_x < 0 or to_x >= rows or down[0] < 0 or down[0] >= rows or down[1] < 0 or down[1] >= cols or down_left[0] < 0 or down_left[0] >= rows or down_left[1] < 0 or down_left[1] >= cols:
-            return False
-
-        if board[from_x][from_y] == '#' and board[to_x][to_y] == '#' and board[down[0]][down[1]] == '#' and board[down_left[0]][down_left[1]] == '#':
-            return True
-
-        return False
+    def is_marked(point) -> bool:
+        row, col = point
+        return (
+            0 <= row < rows
+            and 0 <= col < cols
+            and board[row][col] == "#"
+        )
 
     # Find next point to check square
-    for col in range(y, cols):
-        if row == x and col == y:
-             continue
+    for row in range(rows):
+        for col in range(cols):
+            if row == x and col == y:
+                continue
 
-        if board[row][col] == "#":
-            if can_form_square((x,y), (row, col)):
-                squares += 1
+            if board[row][col] == "#":
+                row_diff = row - x
+                col_diff = col - y
 
-    return squares
+                # Rotating a side by 90 degrees gives the other two sides.
+                for perpendicular in (
+                    (-col_diff, row_diff),
+                    (col_diff, -row_diff),
+                ):
+                    other_from = (x + perpendicular[0], y + perpendicular[1])
+                    other_to = (row + perpendicular[0], col + perpendicular[1])
+                    corners = ((x, y), (row, col), other_from, other_to)
+
+                    if all(is_marked(corner) for corner in corners):
+                        square = tuple(sorted(corners))
+
+                        # Only the first corner owns this square; the set also
+                        # prevents its two adjacent sides from counting it twice.
+                        if square[0] == (x, y):
+                            squares.add(square)
+
+    return len(squares)
 
 if __name__ == "__main__":
     answer_1, answer_2 = solve(read_lines(DAY))
